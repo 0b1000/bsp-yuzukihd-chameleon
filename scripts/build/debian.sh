@@ -79,18 +79,22 @@ fi
 mkdir -p "$DEBIAN_WORK" "$OUT_DIR"
 
 echo "==> Compiling eMMC boot script -> $ART_BOOT_SCR"
-cat > "$CONFIG_DIR/boot.cmd" <<BOOTCMD
+BOOT_CMD="$DEBIAN_WORK/boot.cmd"
+cat > "$BOOT_CMD" <<BOOTCMD
 echo "=== YuzukiHD Chameleon eMMC Debian Boot Script ==="
 if test -z "\${devtype}"; then setenv devtype mmc; fi
 if test -z "\${devnum}"; then setenv devnum 1; fi
 if test -z "\${distro_bootpart}"; then setenv distro_bootpart 1; fi
+
 setenv bootargs "console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5"
+
+echo "Loading kernel and DTB from \${devtype} \${devnum}:\${distro_bootpart}..."
 load \${devtype} \${devnum}:\${distro_bootpart} 0x44000000 Image.gz
 load \${devtype} \${devnum}:\${distro_bootpart} \${fdt_addr_r} $DTB_BASE
 unzip 0x44000000 \${kernel_addr_r}
 booti \${kernel_addr_r} - \${fdt_addr_r}
 BOOTCMD
-mkimage -C none -A arm64 -T script -d "$CONFIG_DIR/boot.cmd" "$ART_BOOT_SCR"
+mkimage -C none -A arm64 -T script -d "$BOOT_CMD" "$ART_BOOT_SCR"
 
 [ "$REBUILD_ROOTFS" = "1" ] && [ -d "$ROOTFS_DIR" ] && "${SUDO[@]}" rm -rf "$ROOTFS_DIR"
 if [ ! -f "$ROOTFS_DIR/etc/debian_version" ] && [ "$SKIP_DEBOOTSTRAP" = "1" ]; then
