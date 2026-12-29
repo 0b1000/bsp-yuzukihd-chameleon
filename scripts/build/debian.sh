@@ -91,7 +91,7 @@ if test -z "\${devtype}"; then setenv devtype mmc; fi
 if test -z "\${devnum}"; then setenv devnum 1; fi
 if test -z "\${distro_bootpart}"; then setenv distro_bootpart 1; fi
 
-setenv bootargs "console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5"
+setenv bootargs "console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5 clk_ignore_unused"
 
 echo "Loading kernel and DTB from \${devtype} \${devnum}:\${distro_bootpart}..."
 load \${devtype} \${devnum}:\${distro_bootpart} 0x44000000 Image.gz
@@ -249,7 +249,7 @@ timeout 10
 label debian
     kernel /Image.gz
     fdt /$DTB_BASE
-    append console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5
+    append console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5 clk_ignore_unused
 EXTLINUX
 
 "${SUDO[@]}" tar --numeric-owner -xzf "$ART_DEBIAN_TAR" -C "$ROOT_MNT"
