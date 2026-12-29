@@ -230,7 +230,7 @@ timeout 10
 label debian
     kernel /Image.gz
     fdt /$DTB_BASE
-    append console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5 clk_ignore_unused
+    append console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5
 EXTLINUX
 
 "${SUDO[@]}" tar --numeric-owner -xzf "$ART_DEBIAN_TAR" -C "$ROOT_MNT"

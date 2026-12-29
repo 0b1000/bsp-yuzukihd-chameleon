@@ -41,7 +41,7 @@ if [ "$LOAD_KERNEL" = "1" ]; then
         TMP_DIR="$(mktemp -d)"
         cat > "$TMP_DIR/boot.cmd" <<BOOTCMD
 echo "=== YuzukiHD Chameleon FEL RAM Boot ==="
-setenv bootargs "console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5 clk_ignore_unused"
+setenv bootargs "console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5"
 unzip $KERNEL_COMP_ADDR_R \${kernel_addr_r}
 booti \${kernel_addr_r} - \${fdt_addr_r}
 BOOTCMD
