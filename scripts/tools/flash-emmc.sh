@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib.sh"
 
 IMG="$ART_DEBIAN_IMG" DEV=""
-USE_FEL=0 USE_FASTBOOT=0 NO_FEL=0 NO_REBOOT=0 ASSUME_YES=0 DRY_RUN=0 WAIT_SEC=120
+USE_UMS=0 USE_FASTBOOT=0 NO_FEL=0 NO_REBOOT=0 ASSUME_YES=0 DRY_RUN=0 WAIT_SEC=120
 UMS_STARTED=0 TMP_FB_DIR=""
 SUDO=()
 [ "$(id -u)" -ne 0 ] && SUDO=(sudo)
@@ -11,11 +11,11 @@ UART_BRIDGE="$TOOLS_DIR/uart/bridge.py"
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") <--fastboot | --fel | --dev /dev/sdX> [options]
+Usage: $(basename "$0") <--fastboot | --ums | --dev /dev/sdX> [options]
 
 Options:
   --img PATH     Image to flash (default: $ART_DEBIAN_IMG)
-  --no-fel       In --fastboot mode, reuse an already-running U-Boot prompt
+  --no-fel       In --fastboot/--ums mode, reuse an already-running U-Boot prompt
   --no-reboot    In --fastboot mode, stay in U-Boot instead of rebooting
   --wait SEC     Seconds to wait for UMS/Fastboot device (default: $WAIT_SEC)
   -y, --yes      Skip confirmation prompt
@@ -27,7 +27,7 @@ trap '[ -n "$TMP_FB_DIR" ] && rm -rf "$TMP_FB_DIR"' EXIT
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --fel)       USE_FEL=1 ;;
+        --ums)       USE_UMS=1 ;;
         --fastboot)  USE_FASTBOOT=1 ;;
         --no-fel)    NO_FEL=1 ;;
         --no-reboot) NO_REBOOT=1 ;;
@@ -42,8 +42,8 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-if [ "$USE_FEL" = "0" ] && [ "$USE_FASTBOOT" = "0" ] && [ -z "$DEV" ]; then
-    echo "ERROR: Specify --fastboot, --fel, or --dev /dev/sdX." >&2; usage >&2; exit 1
+if [ "$USE_UMS" = "0" ] && [ "$USE_FASTBOOT" = "0" ] && [ -z "$DEV" ]; then
+    echo "ERROR: Specify --fastboot, --ums, or --dev /dev/sdX." >&2; usage >&2; exit 1
 fi
 test -f "$IMG" || { echo "ERROR: Image not found: $IMG (run './build.sh debian' first)" >&2; exit 1; }
 
@@ -126,13 +126,19 @@ fi
 
 list_usb_disks() { lsblk -dnpo NAME,TRAN,TYPE 2>/dev/null | awk '$2=="usb" && $3=="disk"{print $1}' | sort; }
 
-if [ "$USE_FEL" = "1" ]; then
+if [ "$USE_UMS" = "1" ]; then
     BEFORE="$(list_usb_disks || true)"
     if [ "$DRY_RUN" = "1" ]; then
-        echo "+ $TOOLS_DIR/fel-boot.sh --only-uboot && uart: ums 0 mmc 1"
+        if [ "$NO_FEL" = "0" ]; then
+            echo "+ $TOOLS_DIR/fel-boot.sh --only-uboot && uart: ums 0 mmc 1"
+        else
+            echo "+ uart: ums 0 mmc 1"
+        fi
         DEV="/dev/sdX"
     else
-        "$TOOLS_DIR/fel-boot.sh" --only-uboot
+        if [ "$NO_FEL" = "0" ]; then
+            "$TOOLS_DIR/fel-boot.sh" --only-uboot
+        fi
         require_uart
         python3 "$UART_BRIDGE" send "" --sock "$UART_SOCK" --wait 8 --expect "=> " >/dev/null || true
         python3 "$UART_BRIDGE" send "ums 0 mmc 1" --sock "$UART_SOCK" --wait 2 || true

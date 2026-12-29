@@ -102,7 +102,7 @@ GitHub Actions follows a two-workflow setup:
 ./build.sh fel [--only-uboot|--no-boot|--dry-run]
 ./build.sh flash --fastboot           # FEL -> fastboot U-Boot@256KiB + gpt/boot/rootfs (~10 MB/s)
 ./build.sh flash --fastboot --no-fel  # Reuse already-running U-Boot
-./build.sh flash --fel                # FEL -> ums 0 mmc 1 -> dd + GPT check (~11.7 MB/s)
+./build.sh flash --ums                # FEL -> ums 0 mmc 1 -> dd + GPT check (~11.7 MB/s)
 ./build.sh flash --dev /dev/sdX       # Write directly to a block device
 
 # UART Bridge & Offline File Transfer
@@ -126,7 +126,7 @@ Verify the device appears as Allwinner FEL (`1f3a:efe8`) via `lsusb`.
 
 ### 2. Flash Full eMMC Image
 
-Keep one terminal running `./build.sh uart serve --port /dev/ttyACM0 --baud 115200` for `--fastboot` / `--fel` modes:
+Keep one terminal running `./build.sh uart serve --port /dev/ttyACM0 --baud 115200` for `--fastboot` / `--ums` modes:
 
 ```bash
 # Fastboot mode (~10 MB/s, writes U-Boot @ 256 KiB and flashes gpt/boot/rootfs)
@@ -136,7 +136,7 @@ Keep one terminal running `./build.sh uart serve --port /dev/ttyACM0 --baud 1152
 ./build.sh flash --fastboot --no-fel
 
 # U-Boot UMS mode (~11.7 MB/s, exposes eMMC as USB mass storage)
-./build.sh flash --fel
+./build.sh flash --ums
 
 # Flash directly to a block device (SD card / USB reader / already-mounted UMS)
 ./build.sh flash --dev /dev/sdX

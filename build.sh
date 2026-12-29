@@ -20,7 +20,7 @@ Build commands (scripts/build/):
 
 Tool commands (scripts/tools/):
   fel [args]         Boot over USB FEL
-  flash [args]       Flash eMMC image (--fastboot / --fel / --dev)
+  flash [args]       Flash eMMC image (--fastboot / --ums / --dev)
   uart <subcmd>      serve | watch | shell | send | baud | put | get
 
 Options:
