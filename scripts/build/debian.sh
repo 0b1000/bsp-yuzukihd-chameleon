@@ -173,6 +173,7 @@ network={
 }
 WPA_EOF
     "${SUDO[@]}" chmod 0600 "$ROOTFS_DIR/etc/wpa_supplicant/wpa_supplicant-wlan0.conf"
+    enable_unit "wpa_supplicant@.service" "multi-user.target" "wpa_supplicant@wlan0.service"
 fi
 
 echo "==> Installing kernel modules and XR829 firmware"
