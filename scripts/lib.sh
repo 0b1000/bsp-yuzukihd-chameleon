@@ -28,7 +28,7 @@ export SUNXI_FEL="${SUNXI_FEL:-sunxi-fel}"
 
 export BOARD_NAME="${BOARD_NAME:-yuzukihd-chameleon}"
 export TFA_PLAT="${TFA_PLAT:-sun50i_h616}"
-export TFA_DEBUG="${TFA_DEBUG:-1}"
+export TFA_DEBUG="${TFA_DEBUG:-0}"
 export TFA_BUILD_TYPE="$([ "$TFA_DEBUG" = "1" ] && echo debug || echo release)"
 export UBOOT_DEFCONFIG="${UBOOT_DEFCONFIG:-${BOARD_NAME}_defconfig}"
 export DTB_NAME="${DTB_NAME:-allwinner/sun50i-h618-${BOARD_NAME}.dtb}"
