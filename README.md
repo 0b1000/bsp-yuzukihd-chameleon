@@ -99,7 +99,7 @@ GitHub Actions follows a two-workflow setup:
 ./build.sh debian --tar-only          # Generate out/yuzukihd-chameleon-debian-trixie-arm64-rootfs.tar.gz only
 
 # Boot & Flash
-./build.sh fel [--only-uboot|--no-boot|--dry-run]
+./build.sh fel [--only-uboot] [--no-boot] [--dry-run]
 ./build.sh flash --fastboot           # FEL -> fastboot U-Boot@256KiB + gpt/boot/rootfs (~10 MB/s)
 ./build.sh flash --fastboot --no-fel  # Reuse already-running U-Boot
 ./build.sh flash --ums                # FEL -> ums 0 mmc 1 -> dd + GPT check (~11.7 MB/s)

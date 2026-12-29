@@ -13,10 +13,15 @@ PACKAGES="systemd-sysv,udev,dbus,kmod,iproute2,iputils-ping,net-tools,iw,wpasupp
 
 usage() {
     cat <<EOF
-Usage: $(basename "$0") [--rebuild | --pack-only | --tar-only]
+Usage: $(basename "$0") [--rebuild | --pack-only] [--tar-only]
 
 Build Debian $DEBIAN_SUITE arm64 rootfs tarball and GPT eMMC image.
 Outputs: out/${IMAGE_PREFIX}-rootfs.tar.gz, out/boot.scr, out/${IMAGE_PREFIX}.img
+
+Options:
+  --rebuild      Remove existing rootfs and run debootstrap from scratch
+  --pack-only    Reuse existing rootfs (skip debootstrap)
+  --tar-only     Build rootfs tarball only (skip GPT eMMC image)
 
 Env overrides:
   DEBIAN_SUITE=$DEBIAN_SUITE  DEBIAN_HOSTNAME=$DEBIAN_HOSTNAME

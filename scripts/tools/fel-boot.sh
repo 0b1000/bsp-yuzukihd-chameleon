@@ -10,8 +10,14 @@ while [ $# -gt 0 ]; do
         --dry-run)    DRY_RUN=1 ;;
         -h|--help)
             cat <<EOF
-Usage: $(basename "$0") [--only-uboot | --no-boot | --dry-run]
+Usage: $(basename "$0") [--only-uboot] [--no-boot] [--dry-run]
+
 Boot H616 YuzukiHD Chameleon over USB FEL using sunxi-fel.
+
+Options:
+  --only-uboot   Upload SPL + U-Boot only (skip Image.gz, DTB, boot.scr)
+  --no-boot      Load via 'spl' instead of booting 'uboot'
+  --dry-run      Print the sunxi-fel command without executing it
 EOF
             exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;

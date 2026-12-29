@@ -10,18 +10,19 @@ usage() {
 Usage: $(basename "$0") [--reconfig] <command> [args...]
 
 Build commands (scripts/build/):
-  fetch              Clone missing source repos (tfa, u-boot, linux)
-  tfa                Build Arm Trusted Firmware-A (bl31.bin)
-  uboot [args]       Build U-Boot ($UBOOT_DEFCONFIG)
-  kernel [args]      Build Linux Image, Image.gz, modules, and $DTB_NAME
-  debian [args]      Build Debian $DEBIAN_SUITE arm64 rootfs & GPT eMMC image
-  collect            Refresh artifact symlinks under out/
-  all                Run tfa, uboot, kernel, and collect (default)
+  fetch                Clone missing source repos (tfa, u-boot, linux)
+  tfa                  Build Arm Trusted Firmware-A (bl31.bin)
+  uboot [--reconfig]   Build U-Boot ($UBOOT_DEFCONFIG)
+  kernel [--reconfig]  Build Linux Image, Image.gz, modules, and $DTB_NAME
+  debian [options]     Build Debian $DEBIAN_SUITE arm64 rootfs & GPT eMMC image
+                       ([--rebuild | --pack-only] [--tar-only])
+  collect              Refresh artifact symlinks under out/
+  all                  Run tfa, uboot, kernel, and collect (default)
 
 Tool commands (scripts/tools/):
-  fel [args]         Boot over USB FEL
-  flash [args]       Flash eMMC image (<--fastboot | --ums | --dev PATH>)
-  uart <subcmd>      serve | watch | shell | send | baud | put | get
+  fel [options]        Boot over USB FEL ([--only-uboot] [--no-boot] [--dry-run])
+  flash <mode> [opts]  Flash eMMC image (<--fastboot | --ums | --dev PATH>)
+  uart <subcmd>        <serve | watch | shell | send | baud | put | get>
 
 Options:
   --reconfig         Re-apply defconfig/fragment for U-Boot and Linux
