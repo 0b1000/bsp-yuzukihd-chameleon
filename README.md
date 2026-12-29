@@ -126,7 +126,7 @@ Verify the device appears as Allwinner FEL (`1f3a:efe8`) via `lsusb`.
 
 ### 2. Flash Full eMMC Image
 
-Keep one terminal running `./build.sh uart serve --port /dev/ttyACM0 --baud 115200` for `--fastboot` / `--ums` modes:
+Keep one terminal running `./build.sh uart serve --port /dev/ttyACM0 --baud 115200` for `[--fastboot | --ums]` modes:
 
 ```bash
 # Fastboot mode (~10 MB/s, writes U-Boot @ 256 KiB and flashes gpt/boot/rootfs)

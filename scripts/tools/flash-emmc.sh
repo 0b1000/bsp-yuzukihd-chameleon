@@ -13,11 +13,16 @@ usage() {
     cat <<EOF
 Usage: $(basename "$0") <--fastboot | --ums | --dev /dev/sdX> [options]
 
+Mode (choose one):
+  --fastboot     Boot U-Boot via FEL, flash U-Boot/GPT/boot/rootfs via fastboot
+  --ums          Boot U-Boot via FEL, expose eMMC via UMS and dd full image
+  --dev /dev/sdX Write image directly to an existing block device
+
 Options:
   --img PATH     Image to flash (default: $ART_DEBIAN_IMG)
-  --no-fel       In --fastboot/--ums mode, reuse an already-running U-Boot prompt
-  --no-reboot    In --fastboot mode, stay in U-Boot instead of rebooting
-  --wait SEC     Seconds to wait for UMS/Fastboot device (default: $WAIT_SEC)
+  --no-fel       [--fastboot | --ums] Reuse an already-running U-Boot prompt
+  --no-reboot    [--fastboot] Stay in U-Boot instead of rebooting
+  --wait SEC     [--fastboot | --ums] Seconds to wait for USB device (default: $WAIT_SEC)
   -y, --yes      Skip confirmation prompt
   --dry-run      Print actions without writing to any disk or starting FEL
 EOF
