@@ -18,7 +18,7 @@ Both `linux-yuzukihd-chameleon` and `u-boot-yuzukihd-chameleon` follow a re-root
 ```text
 .
 ├── build.sh      # Top-level CLI entrypoint
-├── configs/      # Boot script and kernel/U-Boot config fragments
+├── configs/      # Kernel and U-Boot config fragments
 ├── firmware/     # Board firmware blobs (XR829)
 ├── overlay/      # Static Debian rootfs overlay files
 ├── scripts/      # Build subcommands (build/) and host/device tools (tools/)
@@ -58,7 +58,7 @@ sudo apt-get install -y qemu-user-static binfmt-support
 Distro packages (such as Ubuntu 22.04's `1.4.2+git20220212`) are outdated for H616. Building `sunxi-tools` from source is recommended:
 
 ```bash
-sudo apt-get install -y pkg-config libusb-1.0-0-dev zlib1g-dev
+sudo apt-get install -y libusb-1.0-0-dev zlib1g-dev
 git clone --depth 1 https://github.com/linux-sunxi/sunxi-tools.git /tmp/sunxi-tools
 make -C /tmp/sunxi-tools -j"$(nproc)" sunxi-fel
 install -Dm755 /tmp/sunxi-tools/sunxi-fel ~/.local/bin/sunxi-fel
@@ -101,8 +101,8 @@ GitHub Actions follows a two-workflow setup:
 # Boot & Flash
 ./build.sh fel [--only-uboot] [--no-boot] [--dry-run]
 ./build.sh flash --fastboot           # FEL -> fastboot U-Boot@256KiB + gpt/boot/rootfs (~10 MB/s)
-./build.sh flash --fastboot --no-fel  # Reuse already-running U-Boot
 ./build.sh flash --ums                # FEL -> ums 0 mmc 1 -> dd + GPT check (~11.7 MB/s)
+./build.sh flash --fastboot --no-fel  # Reuse already-running U-Boot (also works with --ums)
 ./build.sh flash --dev /dev/sdX       # Write directly to a block device
 
 # UART Bridge & Offline File Transfer
@@ -124,7 +124,7 @@ GitHub Actions follows a two-workflow setup:
 
 Verify the device appears as Allwinner FEL (`1f3a:efe8`) via `lsusb`.
 
-### 2. Flash Full eMMC Image
+### 2. Flash Full eMMC Image (`mmc2` / U-Boot `mmc 1`)
 
 Keep one terminal running `./build.sh uart serve --port /dev/ttyACM0 --baud 115200` for `[--fastboot | --ums]` modes:
 
@@ -132,17 +132,20 @@ Keep one terminal running `./build.sh uart serve --port /dev/ttyACM0 --baud 1152
 # Fastboot mode (~10 MB/s, writes U-Boot @ 256 KiB and flashes gpt/boot/rootfs)
 ./build.sh flash --fastboot
 
-# Reuse an already-running U-Boot prompt (skip FEL upload)
-./build.sh flash --fastboot --no-fel
-
 # U-Boot UMS mode (~11.7 MB/s, exposes eMMC as USB mass storage)
 ./build.sh flash --ums
+
+# Reuse an already-running U-Boot prompt (skip FEL upload; works with --fastboot or --ums)
+./build.sh flash --fastboot --no-fel
 
 # Flash directly to a block device (SD card / USB reader / already-mounted UMS)
 ./build.sh flash --dev /dev/sdX
 
-# Flash a Release archive to a U-Boot UMS disk or TF card (replace /dev/sdX!)
-# (Hardware-verified on onboard eMMC via UMS/Fastboot; TF/SD boot is structurally compatible but unverified.
+# Flash a Release archive without a BSP checkout (replace /dev/sdX!)
+# For onboard eMMC (mmc2, soldered): extract u-boot-sunxi-with-spl.bin from
+# yuzukihd-chameleon-boot.tar.xz, run `sunxi-fel -v -p uboot u-boot-sunxi-with-spl.bin`,
+# then enter `ums 0 mmc 1` in U-Boot before running dd below.
+# (TF/SD boot on mmc0 is structurally compatible but unverified on hardware.
 #  Do not attach both a TF card and eMMC flashed with the same image due to shared PARTUUID/LABEL.)
 sha256sum -c SHA256SUMS.txt
 xz -dc yuzukihd-chameleon-debian-trixie-arm64.img.xz \
@@ -155,7 +158,9 @@ xz -dc yuzukihd-chameleon-debian-trixie-arm64.img.xz \
 
 ```bash
 ./build.sh fel                 # Uses out/u-boot-sunxi-with-spl.bin, Image.gz, DTB, boot.scr
-# Or standalone from a extracted boot bundle:
+# Or standalone from yuzukihd-chameleon-boot.tar.xz:
+tar -xf yuzukihd-chameleon-boot.tar.xz && cd yuzukihd-chameleon-boot
+sha256sum -c SHA256SUMS
 sunxi-fel -v -p uboot u-boot-sunxi-with-spl.bin \
     write 0x44000000 Image.gz \
     write 0x4fa00000 sun50i-h618-yuzukihd-chameleon.dtb \
@@ -164,7 +169,7 @@ sunxi-fel -v -p uboot u-boot-sunxi-with-spl.bin \
 
 ### 4. Online Kernel & Module Update (No Full Reflash)
 
-`/boot` is a standalone FAT32 partition (`/dev/mmcblk0p1`). Back up existing files first, copy new `Image.gz` and `sun50i-h618-yuzukihd-chameleon.dtb` to `/boot/`, install `/lib/modules/<kver>/`, run `depmod -a <kver> && sync`, and reboot.
+`/boot` is a standalone FAT32 partition (`LABEL=BOOT`). Back up existing files first, copy new `Image.gz` and `sun50i-h618-yuzukihd-chameleon.dtb` to `/boot/`, install `/lib/modules/<kver>/`, run `depmod -a <kver> && sync`, and reboot.
 
 ## Debian GPT Image (`out/yuzukihd-chameleon-debian-trixie-arm64.img`)
 
@@ -183,4 +188,4 @@ The standalone `mac80211` SDIO driver (`xr829.ko`, `W=1` zero warnings, `TAINT=0
 
 ## Environment Overrides (`scripts/lib.sh`)
 
-`SRC_DIR`, `WORK_DIR`, `OUT_DIR`, `BOARD_NAME`, `IMAGE_PREFIX`, `CROSS_COMPILE`, `TFA_REPO`/`TFA_REF`, `UBOOT_REPO`/`UBOOT_REF`, `LINUX_REPO`/`LINUX_REF`, `GIT_CLONE_DEPTH`, `SUNXI_FEL`, `UART_PORT`, `UART_BAUD`, `UART_SOCK`, `UART_LOG`, `DEBIAN_SUITE`, `DEBIAN_MIRROR`, `DEBIAN_SECURITY_MIRROR`, `DEBIAN_IMG_SIZE_MB`, `DEBIAN_ROOT_PASSWORD`, `DEBIAN_USER`, `DEBIAN_USER_PASSWORD`, `DEBIAN_HOSTNAME`, `DEBIAN_LOCALE`, `DEBIAN_TIMEZONE`, `WIFI_SSID`, `WIFI_PSK`.
+`SRC_DIR`, `WORK_DIR`, `OUT_DIR`, `BOARD_NAME`, `IMAGE_PREFIX`, `CROSS_COMPILE`, `TFA_REPO`/`TFA_REF`, `TFA_PLAT`, `TFA_DEBUG` (default `0`, i.e. `release`), `TFA_BUILD_TYPE`, `UBOOT_REPO`/`UBOOT_REF`, `UBOOT_DEFCONFIG`, `LINUX_REPO`/`LINUX_REF`, `DTB_NAME`, `GIT_CLONE_DEPTH`, `SUNXI_FEL`, `UART_PORT`, `UART_BAUD`, `UART_SOCK`, `UART_LOG`, `DEBIAN_SUITE`, `DEBIAN_MIRROR`, `DEBIAN_SECURITY_MIRROR`, `DEBIAN_IMG_SIZE_MB`, `DEBIAN_ROOT_PASSWORD`, `DEBIAN_USER`, `DEBIAN_USER_PASSWORD`, `DEBIAN_HOSTNAME`, `DEBIAN_LOCALE`, `DEBIAN_TIMEZONE`, `WIFI_SSID`, `WIFI_PSK`.
