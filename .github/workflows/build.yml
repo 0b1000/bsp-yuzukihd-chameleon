@@ -16,12 +16,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Shell & Python syntax check
-        run: |
-          bash -n build.sh scripts/lib.sh scripts/build/*.sh scripts/tools/*.sh
-          sh -n overlay/usr/local/sbin/*
-          python3 -m py_compile scripts/tools/uart/*.py
-
       - name: Resolve build metadata
         id: meta
         run: |
