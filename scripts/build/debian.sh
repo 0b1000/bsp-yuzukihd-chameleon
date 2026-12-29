@@ -167,7 +167,7 @@ else
 fi
 
 echo "==> Applying overlay/ and enabling core services"
-"${SUDO[@]}" cp -a "$OVERLAY_DIR/." "$ROOTFS_DIR/"
+"${SUDO[@]}" cp -a --no-preserve=ownership "$OVERLAY_DIR/." "$ROOTFS_DIR/"
 "${SUDO[@]}" chmod 0755 "$ROOTFS_DIR/usr/local/sbin/reboot-fel" "$ROOTFS_DIR/usr/local/sbin/resize-rootfs"
 enable_unit "serial-getty@.service" "getty.target" "serial-getty@ttyS0.service"
 enable_unit "systemd-networkd.service" "multi-user.target"
