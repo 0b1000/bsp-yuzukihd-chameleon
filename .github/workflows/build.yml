@@ -1,0 +1,160 @@
+name: Build BSP
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Shell & Python syntax check
+        run: |
+          bash -n build.sh scripts/lib.sh scripts/build/*.sh scripts/tools/*.sh
+          sh -n overlay/usr/local/sbin/*
+          python3 -m py_compile scripts/tools/uart/*.py
+
+      - name: Resolve build metadata
+        id: meta
+        run: |
+          source scripts/lib.sh
+          echo "board=${BOARD_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "prefix=${IMAGE_PREFIX}" >> "${GITHUB_OUTPUT}"
+          echo "stamp=$(date -u +%Y%m%d-%H%M)" >> "${GITHUB_OUTPUT}"
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Restore upstream source cache
+        uses: actions/cache@v6
+        with:
+          path: src
+          key: src-${{ hashFiles('scripts/lib.sh') }}
+
+      - name: Log in to GHCR
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull or build Docker image
+        id: image
+        run: |
+          IMAGE="ghcr.io/$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]'):latest"
+          if docker pull "${IMAGE}"; then
+            echo "Pulled prebuilt image: ${IMAGE}"
+          else
+            echo "Prebuilt image not found; building locally from Dockerfile"
+            docker build \
+              --build-arg UID="$(id -u)" \
+              --build-arg GID="$(id -g)" \
+              -t "${IMAGE}" \
+              .
+          fi
+          echo "name=${IMAGE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build TF-A, U-Boot, and Linux kernel
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+        run: |
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            "${IMAGE}" bash -lc '
+              set -euo pipefail
+              ./build.sh fetch
+              ./build.sh all
+            '
+
+      - name: Build boot.scr and Debian eMMC image
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          PREFIX: ${{ steps.meta.outputs.prefix }}
+        run: |
+          docker run --rm --privileged \
+            --user 0:0 \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            -e DEBIAN_MIRROR=https://deb.debian.org/debian \
+            -e DEBIAN_SECURITY_MIRROR=https://security.debian.org/debian-security \
+            "${IMAGE}" bash -lc '
+              set -euo pipefail
+              update-binfmts --enable qemu-aarch64 || true
+              ./build.sh debian
+              chown -R '"$(id -u):$(id -g)"' out/ work/
+            '
+          xz -T0 -1 -k -f "out/${PREFIX}.img"
+
+      - name: Stage artifacts and SHA256SUMS
+        env:
+          BOARD: ${{ steps.meta.outputs.board }}
+          PREFIX: ${{ steps.meta.outputs.prefix }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          rm -rf release stage
+          mkdir -p release "stage/${BOARD}-boot"
+          cp -L out/bl31.bin out/u-boot-sunxi-with-spl.bin out/u-boot.bin out/sunxi-spl.bin \
+                out/Image.gz out/sun50i-h618-yuzukihd-chameleon.dtb "stage/${BOARD}-boot/"
+          [ -f out/boot.scr ] && cp -f out/boot.scr "stage/${BOARD}-boot/"
+          (cd "stage/${BOARD}-boot" && sha256sum -- * > SHA256SUMS)
+          XZ_OPT="-T0 -6" tar -C stage -cJf "release/${BOARD}-boot.tar.xz" "${BOARD}-boot"
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            cp -f "out/${PREFIX}.img.xz" "out/${PREFIX}-rootfs.tar.gz" release/
+          fi
+          (cd release && sha256sum -- * > SHA256SUMS.txt)
+          rm -rf stage
+          ls -lh release/
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.meta.outputs.board }}-${{ steps.meta.outputs.stamp }}
+          path: release/*
+          if-no-files-found: error
+
+      - name: Publish latest release
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          STAMP: ${{ steps.meta.outputs.stamp }}
+        run: |
+          NOTES="$(mktemp)"
+          sed -e "s/__STAMP__/${STAMP}/g" \
+              -e "s/__SHA__/${GITHUB_SHA}/g" \
+              .github/release-notes.md > "${NOTES}"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest --target "${GITHUB_SHA}" --title "YuzukiHD Chameleon BSP (latest)" --notes-file "${NOTES}"
+            gh release upload latest release/* --clobber
+          else
+            gh release create latest release/* \
+              --target "${GITHUB_SHA}" \
+              --title "YuzukiHD Chameleon BSP (latest)" \
+              --notes-file "${NOTES}"
+          fi
+          rm -f "${NOTES}"

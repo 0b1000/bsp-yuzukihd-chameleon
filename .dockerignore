@@ -1,0 +1,7 @@
+.git
+.github
+src
+work
+out
+docs
+*.md
