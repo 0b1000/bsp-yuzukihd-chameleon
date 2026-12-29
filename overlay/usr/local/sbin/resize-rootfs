@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+STAMP="/etc/.rootfs-resized"
+[ -e "$STAMP" ] && exit 0
+
+PART="$(readlink -f "$(findmnt -no SOURCE /)" || true)"
+if [ -z "$PART" ] || [ ! -b "$PART" ]; then
+    echo "resize-rootfs: root block device not found" >&2
+    exit 1
+fi
+
+BASE="$(basename "$PART")"
+case "$BASE" in
+    *p[0-9]*)
+        DISK="/dev/${BASE%p[0-9]*}"
+        PARTNUM="${BASE##*p}"
+        ;;
+    *[0-9])
+        DISK="/dev/$(printf '%s' "$BASE" | sed 's/[0-9]*$//')"
+        PARTNUM="$(printf '%s' "$BASE" | sed 's/^[^0-9]*//')"
+        ;;
+    *)
+        echo "resize-rootfs: unsupported partition name: $BASE" >&2
+        exit 1
+        ;;
+esac
+
+echo "resize-rootfs: expanding $PART ($DISK part $PARTNUM)..."
+# Move backup GPT to end of disk if image is smaller than eMMC.
+printf 'Fix\n' | parted ---pretend-input-tty "$DISK" print >/dev/null 2>&1 || true
+printf 'Yes\n' | parted ---pretend-input-tty "$DISK" resizepart "$PARTNUM" 100% >/dev/null 2>&1 || true
+resize2fs "$PART"
+: > "$STAMP"
+systemctl disable resize-rootfs.service 2>/dev/null || true
+echo "resize-rootfs: done."

@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+NVMEM=""
+for p in /sys/bus/platform/devices/7000000.rtc/nvmem*/nvmem; do
+    if [ -e "$p" ]; then
+        NVMEM="$p"
+        break
+    fi
+done
+
+if [ -z "$NVMEM" ]; then
+    echo "ERROR: H616 RTC nvmem device not found under /sys/bus/platform/devices/7000000.rtc/" >&2
+    exit 1
+fi
+
+FORCE_RO="$(dirname "$NVMEM")/force_ro"
+[ -w "$FORCE_RO" ] && echo 0 > "$FORCE_RO"
+
+# Write Allwinner FEL magic (0x5aa5a55a LE) to RTC_GP_DATA[2] (0x07000108, word 2).
+printf '\132\245\245\132' | dd of="$NVMEM" bs=4 seek=2 count=1 conv=notrunc status=none
+sync
+echo "FEL flag written to $NVMEM (offset 8). Rebooting into FEL mode..."
+exec reboot
