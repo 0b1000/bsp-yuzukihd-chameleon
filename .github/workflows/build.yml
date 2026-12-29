@@ -1,18 +1,6 @@
 name: Build BSP
 
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-  pull_request:
-    branches:
-      - main
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
   workflow_dispatch:
 
 permissions:
@@ -54,7 +42,6 @@ jobs:
           key: src-${{ hashFiles('scripts/lib.sh') }}
 
       - name: Log in to GHCR
-        if: ${{ github.event_name != 'pull_request' }}
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -91,8 +78,7 @@ jobs:
               ./build.sh all
             '
 
-      - name: Build boot.scr and Debian eMMC image
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Build boot.scr and Debian GPT image
         env:
           IMAGE: ${{ steps.image.outputs.name }}
           PREFIX: ${{ steps.meta.outputs.prefix }}
@@ -114,7 +100,6 @@ jobs:
         env:
           BOARD: ${{ steps.meta.outputs.board }}
           PREFIX: ${{ steps.meta.outputs.prefix }}
-          EVENT_NAME: ${{ github.event_name }}
         run: |
           rm -rf release stage
           mkdir -p release "stage/${BOARD}-boot"
@@ -123,9 +108,7 @@ jobs:
           [ -f out/boot.scr ] && cp -f out/boot.scr "stage/${BOARD}-boot/"
           (cd "stage/${BOARD}-boot" && sha256sum -- * > SHA256SUMS)
           XZ_OPT="-T0 -6" tar -C stage -cJf "release/${BOARD}-boot.tar.xz" "${BOARD}-boot"
-          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
-            cp -f "out/${PREFIX}.img.xz" "out/${PREFIX}-rootfs.tar.gz" release/
-          fi
+          cp -f "out/${PREFIX}.img.xz" "out/${PREFIX}-rootfs.tar.gz" release/
           (cd release && sha256sum -- * > SHA256SUMS.txt)
           rm -rf stage
           ls -lh release/
@@ -138,7 +121,6 @@ jobs:
           if-no-files-found: error
 
       - name: Publish latest release
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

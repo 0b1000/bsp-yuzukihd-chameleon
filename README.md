@@ -85,7 +85,7 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/work" \
 
 GitHub Actions follows a two-workflow setup:
 - `.github/workflows/docker.yml`: builds and pushes the build image to GHCR (`:latest` and `:sha-<commit>`) when `Dockerfile` / `.dockerignore` / `docker.yml` change.
-- `.github/workflows/build.yml`: pulls the GHCR image (falling back to local build), builds TF-A/U-Boot/Linux, stages `yuzukihd-chameleon-boot.tar.xz` + `SHA256SUMS.txt`, and uploads Actions artifacts. Manual `workflow_dispatch` runs also build `yuzukihd-chameleon-debian-trixie-arm64.img.xz` and `...-rootfs.tar.gz` and update the `latest` GitHub Release.
+- `.github/workflows/build.yml`: manual (`workflow_dispatch`) only; pulls the GHCR image (falling back to local build), builds TF-A/U-Boot/Linux and Debian `trixie` arm64 images, stages `yuzukihd-chameleon-boot.tar.xz`, `yuzukihd-chameleon-debian-trixie-arm64.img.xz`, `...-rootfs.tar.gz`, and `SHA256SUMS.txt`, uploads Actions artifacts, and updates the `latest` GitHub Release.
 
 ## Common Commands
 
