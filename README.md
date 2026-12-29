@@ -157,14 +157,16 @@ xz -dc yuzukihd-chameleon-debian-trixie-arm64.img.xz \
 ### 3. Safe RAM Boot (Without Touching eMMC)
 
 ```bash
-./build.sh fel                 # Uses out/u-boot-sunxi-with-spl.bin, Image.gz, DTB, boot.scr
+./build.sh fel                 # Uses out/u-boot-sunxi-with-spl.bin, Image.gz, DTB (ephemeral RAM script)
 # Or standalone from yuzukihd-chameleon-boot.tar.xz:
 tar -xf yuzukihd-chameleon-boot.tar.xz && cd yuzukihd-chameleon-boot
 sha256sum -c SHA256SUMS
 sunxi-fel -v -p uboot u-boot-sunxi-with-spl.bin \
     write 0x44000000 Image.gz \
-    write 0x4fa00000 sun50i-h618-yuzukihd-chameleon.dtb \
-    write 0x4fc00000 boot.scr
+    write 0x4fa00000 sun50i-h618-yuzukihd-chameleon.dtb
+# At U-Boot prompt:
+#   setenv bootargs "console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=61600000-0000-4000-8000-000000000002 rootfstype=ext4 rw rootwait loglevel=5"
+#   unzip 0x44000000 ${kernel_addr_r} && booti ${kernel_addr_r} - ${fdt_addr_r}
 ```
 
 ### 4. Online Kernel & Module Update (No Full Reflash)
@@ -179,7 +181,7 @@ sunxi-fel -v -p uboot u-boot-sunxi-with-spl.bin \
 - **Software FEL**: run `fel` at the U-Boot prompt or `/usr/local/sbin/reboot-fel` in Debian (writes `0x5aa5a55a` LE to H616 RTC `0x07000108`).
 - **GPT layout** (default `1536 MiB`, root mounted by fixed `PARTUUID`):
   - Sector `512` (`256 KiB`): `u-boot-sunxi-with-spl.bin`
-  - Partition 1 `boot` (FAT32, `LABEL=BOOT`, `4..68 MiB`): `Image.gz`, `sun50i-h618-yuzukihd-chameleon.dtb`, `boot.scr`, `extlinux/extlinux.conf`
+  - Partition 1 `boot` (FAT32, `LABEL=BOOT`, `4..68 MiB`): `Image.gz`, `sun50i-h618-yuzukihd-chameleon.dtb`, `extlinux/extlinux.conf`
   - Partition 2 `rootfs` (ext4, `LABEL=ROOTFS`, `68 MiB..end`): Debian `trixie` arm64
 
 ## XR829 Wi-Fi Driver

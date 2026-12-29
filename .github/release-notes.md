@@ -6,7 +6,7 @@ Rolling build for **YuzukiHD Chameleon** (Allwinner H616/H618).
 ### Release Assets
 
 - `yuzukihd-chameleon-debian-trixie-arm64.img.xz`: bootable GPT image (`u-boot-sunxi-with-spl.bin` @ `256 KiB` + FAT32 `BOOT` + ext4 `ROOTFS`)
-- `yuzukihd-chameleon-boot.tar.xz`: standalone boot bundle (`bl31.bin`, `sunxi-spl.bin`, `u-boot.bin`, `u-boot-sunxi-with-spl.bin`, `Image.gz`, `sun50i-h618-yuzukihd-chameleon.dtb`, `boot.scr`, inner `SHA256SUMS`)
+- `yuzukihd-chameleon-boot.tar.xz`: standalone boot bundle (`bl31.bin`, `sunxi-spl.bin`, `u-boot.bin`, `u-boot-sunxi-with-spl.bin`, `Image.gz`, `sun50i-h618-yuzukihd-chameleon.dtb`, inner `SHA256SUMS`)
 - `yuzukihd-chameleon-debian-trixie-arm64-rootfs.tar.gz`: Debian `trixie` arm64 rootfs tarball
 
 > **Target storage note**: Hardware-verified on **onboard soldered eMMC (`mmc2`)**. Structurally compatible with TF/SD cards (`mmc0`, same H616 `256 KiB` high-boot offset and `PARTUUID` mount), but **TF/SD boot has not yet been hardware-verified**. Do not insert a TF card and eMMC flashed with the same image at the same time (duplicate `PARTUUID` / `LABEL`).
@@ -52,8 +52,10 @@ tar -xf yuzukihd-chameleon-boot.tar.xz && cd yuzukihd-chameleon-boot
 sha256sum -c SHA256SUMS
 sunxi-fel -v -p uboot u-boot-sunxi-with-spl.bin \
     write 0x44000000 Image.gz \
-    write 0x4fa00000 sun50i-h618-yuzukihd-chameleon.dtb \
-    write 0x4fc00000 boot.scr
+    write 0x4fa00000 sun50i-h618-yuzukihd-chameleon.dtb
+# Then at the U-Boot serial prompt:
+#   setenv bootargs "console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=61600000-0000-4000-8000-000000000002 rootfstype=ext4 rw rootwait loglevel=5"
+#   unzip 0x44000000 ${kernel_addr_r} && booti ${kernel_addr_r} - ${fdt_addr_r}
 ```
 
 ### First Boot

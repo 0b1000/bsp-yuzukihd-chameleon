@@ -44,7 +44,6 @@ export ART_SPL_BIN="$OUT_DIR/sunxi-spl.bin"
 export ART_IMAGE="$OUT_DIR/Image"
 export ART_IMAGE_GZ="$OUT_DIR/Image.gz"
 export ART_DTB="$OUT_DIR/$DTB_BASE"
-export ART_BOOT_SCR="$OUT_DIR/boot.scr"
 export ART_DEBIAN_TAR="$OUT_DIR/${IMAGE_PREFIX}-rootfs.tar.gz"
 export ART_DEBIAN_IMG="$OUT_DIR/${IMAGE_PREFIX}.img"
 

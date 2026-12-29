@@ -72,7 +72,7 @@ jobs:
               ./build.sh all
             '
 
-      - name: Build boot.scr and Debian GPT image
+      - name: Build Debian GPT image
         env:
           IMAGE: ${{ steps.image.outputs.name }}
           PREFIX: ${{ steps.meta.outputs.prefix }}
@@ -99,7 +99,6 @@ jobs:
           mkdir -p release "stage/${BOARD}-boot"
           cp -L out/bl31.bin out/u-boot-sunxi-with-spl.bin out/u-boot.bin out/sunxi-spl.bin \
                 out/Image.gz out/sun50i-h618-yuzukihd-chameleon.dtb "stage/${BOARD}-boot/"
-          [ -f out/boot.scr ] && cp -f out/boot.scr "stage/${BOARD}-boot/"
           (cd "stage/${BOARD}-boot" && sha256sum -- * > SHA256SUMS)
           XZ_OPT="-T0 -6" tar -C stage -cJf "release/${BOARD}-boot.tar.xz" "${BOARD}-boot"
           cp -f "out/${PREFIX}.img.xz" "out/${PREFIX}-rootfs.tar.gz" release/

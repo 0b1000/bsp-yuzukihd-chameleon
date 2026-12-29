@@ -16,7 +16,7 @@ usage() {
 Usage: $(basename "$0") [--rebuild | --pack-only] [--tar-only]
 
 Build Debian $DEBIAN_SUITE arm64 rootfs tarball and GPT eMMC image.
-Outputs: out/${IMAGE_PREFIX}-rootfs.tar.gz, out/boot.scr, out/${IMAGE_PREFIX}.img
+Outputs: out/${IMAGE_PREFIX}-rootfs.tar.gz, out/${IMAGE_PREFIX}.img
 
 Options:
   --rebuild      Remove existing rootfs and run debootstrap from scratch
@@ -71,7 +71,7 @@ enable_unit() {
     "${SUDO[@]}" ln -sf "$path" "$ROOTFS_DIR/etc/systemd/system/${target}.wants/$name"
 }
 
-require_cmd debootstrap mkfs.ext4 mkfs.vfat sfdisk truncate losetup mkimage tar
+require_cmd debootstrap mkfs.ext4 mkfs.vfat sfdisk truncate losetup tar
 for art in "$ART_UBOOT_WITH_SPL" "$ART_IMAGE_GZ" "$ART_DTB"; do
     test -f "$art" || { echo "ERROR: Missing $art (run './build.sh all' first)" >&2; exit 1; }
 done
@@ -82,24 +82,6 @@ if [ "$(uname -m)" != "aarch64" ]; then
 fi
 
 mkdir -p "$DEBIAN_WORK" "$OUT_DIR"
-
-echo "==> Compiling eMMC boot script -> $ART_BOOT_SCR"
-BOOT_CMD="$DEBIAN_WORK/boot.cmd"
-cat > "$BOOT_CMD" <<BOOTCMD
-echo "=== YuzukiHD Chameleon eMMC Debian Boot Script ==="
-if test -z "\${devtype}"; then setenv devtype mmc; fi
-if test -z "\${devnum}"; then setenv devnum 1; fi
-if test -z "\${distro_bootpart}"; then setenv distro_bootpart 1; fi
-
-setenv bootargs "console=ttyS0,115200 earlycon=uart8250,mmio32,0x05000000 root=PARTUUID=$DEBIAN_ROOT_PARTUUID rootfstype=ext4 rw rootwait loglevel=5 clk_ignore_unused"
-
-echo "Loading kernel and DTB from \${devtype} \${devnum}:\${distro_bootpart}..."
-load \${devtype} \${devnum}:\${distro_bootpart} 0x44000000 Image.gz
-load \${devtype} \${devnum}:\${distro_bootpart} \${fdt_addr_r} $DTB_BASE
-unzip 0x44000000 \${kernel_addr_r}
-booti \${kernel_addr_r} - \${fdt_addr_r}
-BOOTCMD
-mkimage -C none -A arm64 -T script -d "$BOOT_CMD" "$ART_BOOT_SCR"
 
 [ "$REBUILD_ROOTFS" = "1" ] && [ -d "$ROOTFS_DIR" ] && "${SUDO[@]}" rm -rf "$ROOTFS_DIR"
 if [ ! -f "$ROOTFS_DIR/etc/debian_version" ] && [ "$SKIP_DEBOOTSTRAP" = "1" ]; then
@@ -240,7 +222,6 @@ ROOT_MNT="$(mktemp -d)"
 
 "${SUDO[@]}" cp "$ART_IMAGE_GZ" "$BOOT_MNT/Image.gz"
 "${SUDO[@]}" cp "$ART_DTB" "$BOOT_MNT/$DTB_BASE"
-"${SUDO[@]}" cp "$ART_BOOT_SCR" "$BOOT_MNT/boot.scr"
 "${SUDO[@]}" mkdir -p "$BOOT_MNT/extlinux"
 "${SUDO[@]}" tee "$BOOT_MNT/extlinux/extlinux.conf" >/dev/null <<EXTLINUX
 default debian
@@ -254,5 +235,5 @@ EXTLINUX
 
 "${SUDO[@]}" tar --numeric-owner -xzf "$ART_DEBIAN_TAR" -C "$ROOT_MNT"
 "${SUDO[@]}" sync
-ls -lh "$ART_DEBIAN_IMG" "$ART_DEBIAN_TAR" "$ART_BOOT_SCR"
+ls -lh "$ART_DEBIAN_IMG" "$ART_DEBIAN_TAR"
 echo "Done! Login: root / $DEBIAN_ROOT_PASSWORD, $DEBIAN_USER / $DEBIAN_USER_PASSWORD (ttyS0 @ 115200)"
