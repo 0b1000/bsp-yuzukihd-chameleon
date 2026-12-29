@@ -1,0 +1,4 @@
+# Enable U-Boot USB Mass Storage (`ums 0 mmc 1`) for direct eMMC flashing over USB-C.
+CONFIG_CMD_USB_MASS_STORAGE=y
+# Enable Microsoft OS Descriptors for Windows WinUSB/Fastboot recognition.
+CONFIG_USB_GADGET_OS_DESCRIPTORS=y
