@@ -6,7 +6,7 @@ Mainline BSP for the Allwinner H616/H618 **YuzukiHD Chameleon** board: TF-A, U-B
 
 | Component | Repository | Branch | Upstream Base |
 | --- | --- | --- | --- |
-| BSP | `0b1000/yuzukihd-chameleon-bsp` | `main` | — |
+| BSP | `0b1000/bsp-yuzukihd-chameleon` | `main` | — |
 | Linux (with XR829) | [`0b1000/linux-yuzukihd-chameleon`](https://github.com/0b1000/linux-yuzukihd-chameleon) | `yuzukihd-chameleon/7.3` | `base-v7.3.11` (`v7.3.11`) |
 | U-Boot | [`0b1000/u-boot-yuzukihd-chameleon`](https://github.com/0b1000/u-boot-yuzukihd-chameleon) | `yuzukihd-chameleon/2026.10` | `base-v2026.10` (`v2026.10`) |
 | TF-A | [`ARM-software/arm-trusted-firmware`](https://github.com/ARM-software/arm-trusted-firmware) | `v2.16.0` | — |

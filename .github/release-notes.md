@@ -39,7 +39,7 @@ Because the eMMC is soldered on-board, write it via USB FEL + UMS/Fastboot (only
    ```
 5. Press `Ctrl-C` in U-Boot and reset the board.
 
-*(With a BSP checkout, you can automate this with `./build.sh flash --fastboot` or `./build.sh flash --fel` — see the [Flashing Guide](https://github.com/0b1000/yuzukihd-chameleon-bsp#flashing-guide).)*
+*(With a BSP checkout, you can automate this with `./build.sh flash --fastboot` or `./build.sh flash --fel` — see the [Flashing Guide](https://github.com/0b1000/bsp-yuzukihd-chameleon#flashing-guide).)*
 
 #### TF / SD Card (`mmc0`, unverified on hardware)
 

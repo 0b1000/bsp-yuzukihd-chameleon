@@ -25,6 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       fastboot \
       fdisk \
       flex \
+      gcc-aarch64-linux-gnu \
       git \
       kmod \
       libelf-dev \
