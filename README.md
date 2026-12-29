@@ -38,9 +38,10 @@ sudo apt-get update
 sudo apt-get install -y \
     git build-essential gcc-aarch64-linux-gnu \
     flex bison bc device-tree-compiler \
-    libssl-dev libelf-dev libncurses-dev \
+    libssl-dev libelf-dev libncurses-dev libgnutls28-dev pkg-config \
     u-boot-tools debootstrap e2fsprogs dosfstools fdisk tar \
-    python3 python3-serial fastboot
+    python3 python3-dev python3-setuptools python3-pyelftools swig \
+    python3-serial fastboot
 ```
 
 On non-`aarch64` hosts (e.g., `x86_64`), also install QEMU user-mode emulation:

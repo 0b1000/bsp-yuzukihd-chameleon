@@ -29,14 +29,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       git \
       kmod \
       libelf-dev \
+      libgnutls28-dev \
       libncurses-dev \
       libssl-dev \
       locales \
       parted \
+      pkg-config \
       python3 \
+      python3-dev \
+      python3-pyelftools \
       python3-serial \
+      python3-setuptools \
       qemu-user-static \
       sudo \
+      swig \
       tar \
       u-boot-tools \
       xz-utils \
