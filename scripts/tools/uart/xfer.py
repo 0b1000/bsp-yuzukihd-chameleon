@@ -42,11 +42,21 @@ def _drain_until(sock, marker: bytes, timeout: float) -> bytes:
     raise TimeoutError(f"timed out waiting for {marker!r}")
 
 
+def _drain_nonblock(sock) -> None:
+    while True:
+        try:
+            if not sock.recv(65536):
+                raise RuntimeError("bridge disconnected")
+        except BlockingIOError:
+            return
+
+
 def _send_paced(sock, data: bytes, chunk: int, baud: int) -> None:
     rate = max(1200.0, baud / 10.0) * 0.85
     for off in range(0, len(data), chunk):
         part, sent = data[off:off + chunk], 0
         while sent < len(part):
+            _drain_nonblock(sock)
             try:
                 n = sock.send(part[sent:])
                 if n <= 0:
@@ -54,7 +64,14 @@ def _send_paced(sock, data: bytes, chunk: int, baud: int) -> None:
                 sent += n
             except BlockingIOError:
                 select.select([], [sock], [], 0.2)
-        time.sleep(len(part) / rate)
+        end = time.monotonic() + len(part) / rate
+        while True:
+            rem = end - time.monotonic()
+            if rem <= 0:
+                break
+            r, _, _ = select.select([sock], [], [], min(rem, 0.02))
+            if r:
+                _drain_nonblock(sock)
 
 
 def _find_sha256(text: str) -> str:
@@ -70,7 +87,7 @@ def _session(args: argparse.Namespace):
     active, switched = orig, False
     sock.setblocking(False)
     try:
-        sock.sendall(b"stty -echo; printf '\\n%s\\n' __UART_READY__\r\n")
+        sock.sendall(b"PS2=; stty -echo; printf '\\n%s\\n' __UART_READY__\r\n")
         _drain_until(sock, b"\n__UART_READY__", 5.0)
         if args.fast_baud and args.fast_baud != orig:
             print(f"[{args.subcmd}] baud {orig} -> {args.fast_baud}", file=sys.stderr)
