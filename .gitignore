@@ -1,0 +1,13 @@
+# External / upstream source trees (managed in their own git repos)
+/src/
+
+# Build working directories and outputs
+/work/
+/out/
+
+# Python / editor / OS artifacts
+__pycache__/
+*.py[cod]
+*.swp
+*~
+.DS_Store
